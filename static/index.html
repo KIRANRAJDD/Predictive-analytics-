@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ApexForecast | Predictive Analytics Studio</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS (via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-[#0b0f19] text-[#e2e8f0] font-['Plus_Jakarta_Sans'] antialiased min-h-screen overflow-x-hidden">
+    <!-- Background Gradients -->
+    <div class="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/10 blur-[120px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-emerald-950/15 blur-[120px] pointer-events-none z-0"></div>
+
+    <div class="relative z-10 max-w-[1600px] mx-auto px-4 py-6 flex flex-col min-h-screen">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between pb-6 border-b border-slate-800/80 mb-6 gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="trending-up" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold font-['Space_Grotesk'] bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-indigo-400">ApexForecast</h1>
+                    <p class="text-xs text-slate-400">Interactive Predictive Analytics & Time-Series Studio</p>
+                </div>
+            </div>
+            
+            <!-- Dataset selector -->
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-xs text-slate-400 flex items-center gap-1"><i data-lucide="database" class="w-3.5 h-3.5"></i> Active Dataset:</span>
+                <select id="datasetSelector" class="bg-slate-900/90 border border-slate-700/60 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-200 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30 transition-all cursor-pointer">
+                    <option value="">-- Choose or Upload Dataset --</option>
+                    <!-- Prepopulated samples via JS -->
+                </select>
+                <button id="uploadTriggerBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/15 transition-all active:scale-[0.98]">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    Upload CSV
+                </button>
+                <input type="file" id="csvFileInput" class="hidden" accept=".csv">
+            </div>
+        </header>
+
+        <!-- Main Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+            <!-- Sidebar: Controls & Settings -->
+            <aside class="lg:col-span-4 flex flex-col gap-6">
+                <!-- Cleaning & Preprocessing Panel -->
+                <div class="glass-card p-5 flex flex-col gap-4">
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="wand2" class="w-4 h-4 text-emerald-400"></i>
+                            <h2 class="text-md font-semibold text-slate-200">1. Data Preprocessing</h2>
+                        </div>
+                        <span id="cleaningBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 font-medium">Cleaned</span>
+                    </div>
+
+                    <div id="preprocessConfigs" class="flex flex-col gap-4">
+                        <!-- Imputation -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Handle Missing Values</label>
+                            <select id="imputeMethod" class="w-full bg-slate-950/60 border border-slate-800/80 rounded-lg p-2 text-sm text-slate-300 outline-none focus:border-indigo-500/50">
+                                <option value="mean">Mean Imputation (Recommended)</option>
+                                <option value="median">Median Imputation</option>
+                                <option value="mode">Mode Imputation</option>
+                                <option value="ffill">Forward Fill (Time Series)</option>
+                                <option value="bfill">Backward Fill (Time Series)</option>
+                                <option value="drop">Drop Rows</option>
+                            </select>
+                        </div>
+
+                        <!-- Outliers -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold text-slate-400">Outlier Z-Score Threshold</label>
+                                <span id="outlierVal" class="text-xs font-bold text-slate-300">3.0</span>
+                            </div>
+                            <input type="range" id="outlierThreshold" min="1.5" max="5.0" step="0.1" value="3.0" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                            <span class="text-[10px] text-slate-500">Lower values remove more aggressive variance.</span>
+                        </div>
+
+                        <!-- Scaling -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Feature Scaling</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="scaleMethod" value="none" checked class="peer sr-only">
+                                    <div class="p-2 text-center text-xs border border-slate-800/80 rounded-lg text-slate-400 bg-slate-950/20 peer-checked:border-indigo-500/50 peer-checked:bg-indigo-500/10 peer-checked:text-indigo-400 transition-all">None</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="scaleMethod" value="standard" class="peer sr-only">
+                                    <div class="p-2 text-center text-xs border border-slate-800/80 rounded-lg text-slate-400 bg-slate-950/20 peer-checked:border-indigo-500/50 peer-checked:bg-indigo-500/10 peer-checked:text-indigo-400 transition-all">Standard</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="scaleMethod" value="minmax" class="peer sr-only">
+                                    <div class="p-2 text-center text-xs border border-slate-800/80 rounded-lg text-slate-400 bg-slate-950/20 peer-checked:border-indigo-500/50 peer-checked:bg-indigo-500/10 peer-checked:text-indigo-400 transition-all">MinMax</div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Apply Button -->
+                        <button id="applyCleanBtn" disabled class="w-full py-2 bg-slate-800/50 hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 font-semibold rounded-lg text-sm border border-slate-700/40 transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            Preprocess Dataset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Model Configuration Panel -->
+                <div class="glass-card p-5 flex flex-col gap-4 flex-grow">
+                    <div class="flex items-center gap-2 border-b border-slate-800/80 pb-3">
+                        <i data-lucide="cpu" class="w-4 h-4 text-indigo-400"></i>
+                        <h2 class="text-md font-semibold text-slate-200">2. Model Configuration</h2>
+                    </div>
+
+                    <!-- Config selection (Regression vs Forecasting) -->
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950/60 rounded-lg border border-slate-800/60">
+                        <button id="tabRegressionBtn" class="py-1.5 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-slate-200">Regression</button>
+                        <button id="tabForecastBtn" class="py-1.5 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-slate-200">Forecasting</button>
+                    </div>
+
+                    <!-- Column selection parameters -->
+                    <div id="colSettingsContainer" class="flex flex-col gap-4">
+                        <!-- Dynamic configurations populated by JS -->
+                        <div class="text-center text-xs text-slate-500 py-6">Select a dataset to configure columns.</div>
+                    </div>
+
+                    <!-- Hyperparameters selection -->
+                    <div id="hyperparamsContainer" class="flex flex-col gap-4 border-t border-slate-800/60 pt-4 hidden">
+                        <!-- Dynamic parameters (degrees, seasons, split, alpha, beta, gamma) -->
+                    </div>
+
+                    <!-- Run button -->
+                    <button id="runModelBtn" disabled class="mt-auto w-full py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold rounded-lg text-sm shadow-lg shadow-indigo-600/15 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="play" class="w-4.5 h-4.5 fill-white"></i>
+                        Train & Forecast
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Dashboard: Visuals & Metrics -->
+            <main class="lg:col-span-8 flex flex-col gap-6">
+                <!-- Navigation Tabs -->
+                <div class="flex items-center justify-between border-b border-slate-800/80 pb-1">
+                    <div class="flex items-center gap-2 md:gap-4 overflow-x-auto">
+                        <button id="dashTabVis" class="dash-tab active flex items-center gap-2 px-1 pb-3 text-sm font-semibold transition-all">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Visualization
+                        </button>
+                        <button id="dashTabMetrics" class="dash-tab flex items-center gap-2 px-1 pb-3 text-sm font-semibold transition-all">
+                            <i data-lucide="award" class="w-4 h-4"></i> Evaluation Metrics
+                        </button>
+                        <button id="dashTabData" class="dash-tab flex items-center gap-2 px-1 pb-3 text-sm font-semibold transition-all">
+                            <i data-lucide="table-properties" class="w-4 h-4"></i> Dataset Preview
+                        </button>
+                        <button id="dashTabLearn" class="dash-tab flex items-center gap-2 px-1 pb-3 text-sm font-semibold transition-all">
+                            <i data-lucide="book-open" class="w-4 h-4"></i> Theory & Formulas
+                        </button>
+                    </div>
+                    
+                    <div id="modelStatus" class="text-xs text-slate-500 italic hidden md:block">Ready</div>
+                </div>
+
+                <!-- Tab Panels -->
+                
+                <!-- 1. Visualization Panel -->
+                <div id="panelVisualization" class="dash-panel flex flex-col gap-6">
+                    <!-- Metrics Quick Summary Grid -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="metric-card p-3 flex flex-col justify-between">
+                            <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">Root Mean Squared (RMSE)</span>
+                            <span id="quickRMSE" class="text-lg font-bold font-['Space_Grotesk'] text-slate-300">-</span>
+                        </div>
+                        <div class="metric-card p-3 flex flex-col justify-between">
+                            <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">Mean Absolute Error (MAE)</span>
+                            <span id="quickMAE" class="text-lg font-bold font-['Space_Grotesk'] text-slate-300">-</span>
+                        </div>
+                        <div class="metric-card p-3 flex flex-col justify-between">
+                            <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">Mean Abs Percent (MAPE)</span>
+                            <span id="quickMAPE" class="text-lg font-bold font-['Space_Grotesk'] text-slate-300">-</span>
+                        </div>
+                        <div class="metric-card p-3 flex flex-col justify-between">
+                            <span id="quickMetricLabel" class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">R² Coefficient</span>
+                            <span id="quickR2" class="text-lg font-bold font-['Space_Grotesk'] text-indigo-400">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Main Chart Area -->
+                    <div class="glass-card p-5 flex flex-col gap-4 relative min-h-[420px]">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 id="chartTitle" class="text-sm font-bold text-slate-200">Historical Trend & Predictions</h3>
+                                <p id="chartSub" class="text-xs text-slate-500">Visualization of actual vs. predicted values and forecast horizon.</p>
+                            </div>
+                            <!-- Legend -->
+                            <div class="flex items-center gap-3 text-xs">
+                                <span class="flex items-center gap-1.5 text-slate-400">
+                                    <span class="w-3 h-1.5 rounded-sm bg-indigo-500 inline-block"></span> Actual
+                                </span>
+                                <span class="flex items-center gap-1.5 text-slate-400">
+                                    <span class="w-3 h-1.5 rounded-sm bg-amber-500 inline-block"></span> Validation
+                                </span>
+                                <span class="flex items-center gap-1.5 text-slate-400">
+                                    <span class="w-3 h-1.5 rounded-sm bg-emerald-500 inline-block"></span> Forecast
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex-grow w-full relative h-[320px]">
+                            <canvas id="predictionChart"></canvas>
+                            <div id="chartPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/20 rounded-xl border border-dashed border-slate-800">
+                                <i data-lucide="line-chart" class="w-10 h-10 text-slate-600 mb-2"></i>
+                                <span class="text-sm text-slate-400 font-medium">No model trained yet</span>
+                                <span class="text-xs text-slate-600">Select columns and click 'Train & Forecast'</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Evaluation Metrics Panel -->
+                <div id="panelMetrics" class="dash-panel hidden flex flex-col gap-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Metric Explanations and Scores -->
+                        <div class="glass-card p-5 flex flex-col gap-4">
+                            <h3 class="text-sm font-bold text-slate-200 border-b border-slate-800/80 pb-2">Training vs. Validation Metrics</h3>
+                            
+                            <div class="flex flex-col gap-4">
+                                <div class="p-3 bg-slate-950/40 rounded-lg border border-slate-800/60">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-xs font-semibold text-slate-300">R-Squared Coefficient (R²)</span>
+                                        <span id="fullR2" class="text-sm font-bold text-indigo-400">-</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500">Measures the proportion of variance explained by the model. 1.0 is a perfect fit. Values below 0 mean the model performs worse than a flat average line.</p>
+                                </div>
+
+                                <div class="p-3 bg-slate-950/40 rounded-lg border border-slate-800/60">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-xs font-semibold text-slate-300">Root Mean Squared Error (RMSE)</span>
+                                        <span id="fullRMSE" class="text-sm font-bold text-amber-400">-</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500">Penalizes larger errors more heavily. Represents the standard deviation of residuals. Measured in target units.</p>
+                                </div>
+
+                                <div class="p-3 bg-slate-950/40 rounded-lg border border-slate-800/60">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-xs font-semibold text-slate-300">Mean Absolute Error (MAE)</span>
+                                        <span id="fullMAE" class="text-sm font-bold text-emerald-400">-</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500">Average absolute difference between actuals and predictions. More intuitive and less sensitive to outliers than RMSE.</p>
+                                </div>
+
+                                <div class="p-3 bg-slate-950/40 rounded-lg border border-slate-800/60">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-xs font-semibold text-slate-300">Mean Absolute Percentage Error (MAPE)</span>
+                                        <span id="fullMAPE" class="text-sm font-bold text-pink-400">-</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500">Expresses accuracy as a percentage. Handy for comparison across different scales. (0% represents a perfect forecast).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Feature Importance / Parameter Estimates -->
+                        <div class="glass-card p-5 flex flex-col gap-4">
+                            <h3 id="importanceTitle" class="text-sm font-bold text-slate-200 border-b border-slate-800/80 pb-2">Feature Importance / Weights</h3>
+                            <div id="importanceContainer" class="flex-grow flex flex-col gap-3 justify-center items-center py-8">
+                                <i data-lucide="bar-chart" class="w-10 h-10 text-slate-600 mb-2"></i>
+                                <span class="text-xs text-slate-500">Train regression models to view feature weights</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Dataset Preview Panel -->
+                <div id="panelData" class="dash-panel hidden flex flex-col gap-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-200">Historical Dataset Preview</h3>
+                            <p id="dataPreviewSub" class="text-xs text-slate-500">Review parsed rows, summary stats, and missing values.</p>
+                        </div>
+                        <button id="downloadPredictionsBtn" disabled class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold px-3 py-1.5 rounded flex items-center gap-1.5 transition-all">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                        </button>
+                    </div>
+
+                    <!-- Summary Stats Cards -->
+                    <div id="statsContainer" class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- Data Table -->
+                    <div class="glass-card overflow-hidden flex flex-col max-h-[350px]">
+                        <div class="overflow-x-auto flex-grow">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr id="tableHeader" class="bg-slate-900 border-b border-slate-800/80 text-slate-400 font-semibold sticky top-0">
+                                        <!-- Populated by JS -->
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody" class="divide-y divide-slate-800/40 text-slate-300">
+                                    <!-- Populated by JS -->
+                                    <tr>
+                                        <td colspan="100%" class="text-center py-12 text-slate-500 font-medium">No dataset loaded. Choose or upload a CSV file above.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Theory & Formulas Panel -->
+                <div id="panelLearn" class="dash-panel hidden flex flex-col gap-6">
+                    <div class="glass-card p-6 flex flex-col gap-6 overflow-y-auto max-h-[550px]">
+                        <div>
+                            <h3 class="text-md font-extrabold text-white font-['Space_Grotesk'] border-b border-slate-800/80 pb-3 flex items-center gap-2">
+                                <i data-lucide="graduation-cap" class="w-5 h-5 text-indigo-400"></i>
+                                Learn Predictive Analytics & Forecasting
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-2">
+                                Predictive modeling aims to estimate an unknown target variable based on historical signals. Forecasting specifically tackles sequential ordering (time series) where past actions predict future cycles.
+                            </p>
+                        </div>
+
+                        <!-- Theory Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Linear / Polynomial -->
+                            <div class="p-4 bg-slate-950/40 rounded-xl border border-slate-800/60 flex flex-col gap-2">
+                                <span class="text-xs font-bold text-indigo-400 uppercase tracking-wide">1. Regression Models</span>
+                                <h4 class="text-sm font-semibold text-slate-200">Linear & Polynomial Regression</h4>
+                                <p class="text-[11px] text-slate-400">
+                                    Regression models predict a continuous target variable by finding linear coefficients for input variables. Polynomial features apply transformations, helping capture curvature.
+                                </p>
+                                <div class="bg-slate-900/80 p-2.5 rounded font-mono text-[10px] text-slate-300 mt-1 border border-slate-800">
+                                    <strong>Formula:</strong><br>
+                                    y = w₀ + w₁x₁ + w₂x₂ + ... + wₙxₙ + ε<br><br>
+                                    <strong>Polynomial Features (Degree 2):</strong><br>
+                                    y = w₀ + w₁x₁ + w₂x₁² + w₃(x₁x₂) + ...
+                                </div>
+                            </div>
+
+                            <!-- Random Forest -->
+                            <div class="p-4 bg-slate-950/40 rounded-xl border border-slate-800/60 flex flex-col gap-2">
+                                <span class="text-xs font-bold text-purple-400 uppercase tracking-wide">2. Tree Ensemble</span>
+                                <h4 class="text-sm font-semibold text-slate-200">Random Forest Regressor</h4>
+                                <p class="text-[11px] text-slate-400">
+                                    An ensemble method that averages predictions from numerous decision trees. Each tree is trained on random bootstrap samples of data and random feature splits, which helps generalizability.
+                                </p>
+                                <div class="bg-slate-900/80 p-2.5 rounded font-mono text-[10px] text-slate-300 mt-1 border border-slate-800">
+                                    <strong>Key Strengths:</strong><br>
+                                    • Handles non-linear interactions automatically.<br>
+                                    • Robust to outliers and collinearity.<br>
+                                    • Computes feature importances out-of-the-box.
+                                </div>
+                            </div>
+
+                            <!-- Exponential Smoothing -->
+                            <div class="p-4 bg-slate-950/40 rounded-xl border border-slate-800/60 flex flex-col gap-2">
+                                <span class="text-xs font-bold text-amber-400 uppercase tracking-wide">3. Exponential Smoothing</span>
+                                <h4 class="text-sm font-semibold text-slate-200">SES & Double Smoothing (Holt's Trend)</h4>
+                                <p class="text-[11px] text-slate-400">
+                                    Exponential smoothing forecasts future steps by taking weighted averages of past values, where weights decay exponentially. Double smoothing adds a separate level & trend vector.
+                                </p>
+                                <div class="bg-slate-900/80 p-2.5 rounded font-mono text-[10px] text-slate-300 mt-1 border border-slate-800">
+                                    <strong>Level (lₜ):</strong> α·yₜ + (1-α)(lₜ₋₁ + bₜ₋₁)<br>
+                                    <strong>Trend (bₜ):</strong> β·(lₜ - lₜ₋₁) + (1-β)bₜ₋₁<br>
+                                    <strong>Forecast (ŷₜ₊ₕ):</strong> lₜ + h·bₜ
+                                </div>
+                            </div>
+
+                            <!-- Holt-Winters -->
+                            <div class="p-4 bg-slate-950/40 rounded-xl border border-slate-800/60 flex flex-col gap-2">
+                                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wide">4. Seasonal Forecasting</span>
+                                <h4 class="text-sm font-semibold text-slate-200">Holt-Winters Triple Exponential</h4>
+                                <p class="text-[11px] text-slate-400">
+                                    An extension of Holt's method adding a seasonal smoothing term (sₜ) with seasonal period (p). Fits patterns that repeat regularly (e.g. monthly sales spikes in Dec).
+                                </p>
+                                <div class="bg-slate-900/80 p-2.5 rounded font-mono text-[10px] text-slate-300 mt-1 border border-slate-800">
+                                    <strong>Level (lₜ):</strong> α(yₜ - sₜ₋ₚ) + (1-α)(lₜ₋₁ + bₜ₋₁)<br>
+                                    <strong>Trend (bₜ):</strong> β(lₜ - lₜ₋₁) + (1-β)bₜ₋₁<br>
+                                    <strong>Seasonal (sₜ):</strong> γ(yₜ - lₜ₋₁ - bₜ₋₁) + (1-γ)sₜ₋ₚ<br>
+                                    <strong>Forecast (ŷₜ₊ₕ):</strong> lₜ + h·bₜ + sₜ₋ₚ₊₁₊₍ₕ₋₁ mod p₎
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step-by-Step educational guide -->
+                        <div class="p-4 bg-indigo-950/10 rounded-xl border border-indigo-900/30 flex flex-col gap-3">
+                            <span class="text-xs font-bold text-indigo-400 flex items-center gap-1.5">
+                                <i data-lucide="info" class="w-4 h-4"></i>
+                                Guide: The Data Science Workflow
+                            </span>
+                            <ol class="list-decimal list-inside text-slate-400 text-[11px] space-y-2">
+                                <li><strong>Data Upload & Profiling</strong>: Load historical points. Review missing counts and range scale distribution.</li>
+                                <li><strong>Preprocessing</strong>: Fill missing inputs (lags can break on nan) and filter spikes (Z-score > 3) to prevent bias.</li>
+                                <li><strong>Split Data</strong>: Set aside test records (e.g., 20% right tail) to measure real performance on unseen values.</li>
+                                <li><strong>Model Optimization</strong>: Solver adjusts parameters (alpha, beta, gamma) to fit noise vectors.</li>
+                                <li><strong>Validation</strong>: Review MAPE and RMSE metrics. Adjust forecast steps and seasonality window.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- Footer -->
+        <footer class="mt-8 text-center text-xs text-slate-500/80 border-t border-slate-800/40 pt-4 flex items-center justify-between">
+            <span>ApexForecast Analytics Engine v1.0.0</span>
+            <span class="flex items-center gap-1.5">
+                Powered by Python & FastAPI <span class="w-1 h-1 rounded-full bg-slate-600"></span> Client visualizer by Chart.js
+            </span>
+        </footer>
+    </div>
+
+    <!-- Script Entry -->
+    <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+/* Custom premium styling for ApexForecast */
+
+:root {
+    --glass-bg: rgba(15, 23, 42, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.05);
+    --glass-border-focus: rgba(99, 102, 241, 0.3);
+    --glow-indigo: rgba(99, 102, 241, 0.15);
+    --glow-emerald: rgba(16, 185, 129, 0.15);
+    --scrollbar-thumb: rgba(148, 163, 184, 0.2);
+    --scrollbar-thumb-hover: rgba(148, 163, 184, 0.4);
+}
+
+/* Glassmorphism utility card */
+.glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 1rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+}
+
+.glass-card:hover {
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* Dashboard Tab Navigation */
+.dash-tab {
+    color: #64748b; /* Slate-500 */
+    border-bottom: 2px solid transparent;
+}
+
+.dash-tab:hover {
+    color: #cbd5e1; /* Slate-300 */
+}
+
+.dash-tab.active {
+    color: #6366f1; /* Indigo-500 */
+    border-bottom-color: #6366f1;
+}
+
+/* Custom metric indicators */
+.metric-card {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: 0.75rem;
+    height: 72px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+    transition: border-color 0.2s ease;
+}
+
+.metric-card:hover {
+    border-color: rgba(99, 102, 241, 0.2);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+}
+
+/* Table styling sticky header */
+table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+table tr:first-child th:first-child {
+    border-top-left-radius: 0.5rem;
+}
+table tr:first-child th:last-child {
+    border-top-right-radius: 0.5rem;
+}
+
+/* Loader Animation */
+@keyframes pulseGlow {
+    0%, 100% {
+        opacity: 0.5;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.8;
+        transform: scale(1.02);
+    }
+}
+
+.pulse-loader {
+    animation: pulseGlow 1.8s infinite ease-in-out;
+}
+
+/* Custom Styling for Range Input */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: #1e293b;
+    border-radius: 9999px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #6366f1;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+    transition: transform 0.1s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+/* Glow highlights */
+.glow-effect-indigo {
+    position: relative;
+}
+.glow-effect-indigo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 20px var(--glow-indigo);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
+.glow-effect-indigo:hover::after {
+    opacity: 1;
+}
+
+.glow-effect-emerald {
+    position: relative;
+}
+.glow-effect-emerald::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 20px var(--glow-emerald);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
+.glow-effect-emerald:hover::after {
+    opacity: 1;
+}
+
+/* Peer checked styling custom rules */
+.peer:checked + .peer-checked-indigo {
+    border-color: rgba(99, 102, 241, 0.5);
+    background-color: rgba(99, 102, 241, 0.1);
+    color: #818cf8;
+}
+
+/* Form selection custom colors */
+select {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.5rem center;
+    background-size: 1.25em 1.25em;
+    background-repeat: no-repeat;
+    padding-right: 2rem;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
